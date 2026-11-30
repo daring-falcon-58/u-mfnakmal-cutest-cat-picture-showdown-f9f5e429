@@ -94,6 +94,17 @@ def main() -> int:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     shutil.copyfile(source, OUTPUT_PATH)
 
+    # The gate checks format/size/dimensions, but a truncated copy would
+    # still pass it (the SOF header sits near the start of the file), so
+    # prove the copy is byte-identical to the shipped source as well.
+    with open(source, "rb") as f:
+        source_sha = hashlib.sha256(f.read()).hexdigest()
+    with open(OUTPUT_PATH, "rb") as f:
+        output_sha = hashlib.sha256(f.read()).hexdigest()
+    if output_sha != source_sha:
+        raise ValueError("copy mismatch: output sha256 != source sha256")
+    print("copy verified: byte-identical to source (sha256 %s)" % source_sha)
+
     report = verify_gate(OUTPUT_PATH)
     print("entry written: %s" % OUTPUT_PATH)
     print("format: %(format)s  size: %(bytes)d bytes  dimensions: %(width)dx%(height)d"
